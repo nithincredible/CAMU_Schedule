@@ -1,0 +1,342 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DayFlow - Student Schedule</title>
+
+<!-- Bootstrap -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+    body {
+        background: #f4f5fb;
+        font-family: 'Segoe UI', sans-serif;
+        color: #252541;
+    }
+
+    .header {
+        background: linear-gradient(135deg, #5b4bdb, #9078f5);
+        color: white;
+        padding: 30px 20px 55px;
+        border-radius: 0 0 30px 30px;
+    }
+
+    .main-container {
+        max-width: 650px;
+        margin: -30px auto 30px;
+        padding: 0 15px;
+    }
+
+    .schedule-box {
+        background: white;
+        border-radius: 22px;
+        padding: 22px;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.07);
+    }
+
+    .date-text {
+        font-size: 25px;
+        font-weight: 700;
+    }
+
+    .day-text {
+        color: #777;
+        font-size: 14px;
+    }
+
+    .today-tag {
+        background: #e9e6ff;
+        color: #6252d5;
+        padding: 6px 13px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+
+    .schedule-card {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 17px;
+        margin-top: 15px;
+        border-radius: 15px;
+        background: #f7f6ff;
+        border-left: 5px solid #7565e8;
+        transition: 0.2s;
+    }
+
+    .schedule-card:hover {
+        transform: translateX(5px);
+    }
+
+    .time {
+        min-width: 105px;
+        font-size: 13px;
+        color: #777;
+        font-weight: 600;
+    }
+
+    .subject {
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .slot {
+        font-size: 11px;
+        color: #888;
+        margin-top: 3px;
+    }
+
+    .navigation {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 25px;
+    }
+
+    .nav-btn {
+        border: none;
+        background: #6655dc;
+        color: white;
+        padding: 10px 19px;
+        border-radius: 12px;
+        font-weight: 600;
+    }
+
+    .nav-btn:hover {
+        background: #4939b5;
+    }
+
+    .dots {
+        display: flex;
+        justify-content: center;
+        gap: 7px;
+        margin-top: 20px;
+    }
+
+    .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #ccc;
+    }
+
+    .dot.active {
+        background: #6655dc;
+        width: 20px;
+        border-radius: 10px;
+    }
+
+    .footer {
+        text-align: center;
+        color: #999;
+        font-size: 12px;
+        margin-top: 25px;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <div class="container">
+        <h2 class="fw-bold">DayFlow 📚</h2>
+        <p class="mb-0">Your day, your schedule.</p>
+    </div>
+</div>
+
+<div class="main-container">
+
+    <div class="schedule-box">
+
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <div class="date-text" id="date"></div>
+                <div class="day-text" id="day"></div>
+            </div>
+            <span class="today-tag" id="todayTag">TODAY</span>
+        </div>
+
+        <hr>
+
+        <h6 class="fw-bold mb-3">Today's Classes</h6>
+
+        <div id="schedule"></div>
+
+        <div class="navigation">
+            <button class="nav-btn" onclick="changeDay(-1)">
+                ← Previous
+            </button>
+
+            <span class="text-muted small" id="dayCount"></span>
+
+            <button class="nav-btn" onclick="changeDay(1)">
+                Next →
+            </button>
+        </div>
+
+        <div class="dots" id="dots"></div>
+
+    </div>
+
+    <div class="footer">
+        Made for students ❤️ | DayFlow
+    </div>
+
+</div>
+
+<script>
+
+const subjects = [
+    "FWAD",
+    "EDM",
+    "CDS",
+    "Python",
+    "Software Engineering",
+    "Computer Architecture",
+    "Maths"
+];
+
+const times = [
+    "8:00 - 9:30 AM",
+    "9:45 - 11:15 AM",
+    "1:15 - 2:45 PM"
+];
+
+const colors = [
+    "#7565e8",
+    "#ed8b50",
+    "#36a89a",
+    "#e56a91",
+    "#4794d0",
+    "#b184d8",
+    "#d4a33d"
+];
+
+// December 7, 2026
+let currentDate = new Date(2026, 11, 7);
+let selectedDate = new Date(currentDate);
+let dayIndex = 0;
+
+const today = new Date(2026, 11, 7);
+
+function getSchedule(date) {
+
+    // Generate a consistent random schedule for each date
+    let seed = date.getFullYear() * 10000 +
+               (date.getMonth() + 1) * 100 +
+               date.getDate();
+
+    function random() {
+        seed = (seed * 9301 + 49297) % 233280;
+        return seed / 233280;
+    }
+
+    let available = [...subjects];
+    let result = [];
+
+    for (let i = 0; i < 3; i++) {
+        let index = Math.floor(random() * available.length);
+        result.push(available.splice(index, 1)[0]);
+    }
+
+    return result;
+}
+
+function displaySchedule() {
+
+    let date = selectedDate;
+
+    document.getElementById("date").innerText =
+        date.toLocaleDateString("en-US", {
+            month: "long",
+            day: "numeric"
+        });
+
+    document.getElementById("day").innerText =
+        date.toLocaleDateString("en-US", {
+            weekday: "long",
+            year: "numeric"
+        });
+
+    const isToday =
+        date.toDateString() === today.toDateString();
+
+    document.getElementById("todayTag").style.display =
+        isToday ? "inline-block" : "none";
+
+    let dailySubjects = getSchedule(date);
+
+    let html = "";
+
+    dailySubjects.forEach((subject, index) => {
+
+        let color = colors[subjects.indexOf(subject)];
+
+        html += `
+            <div class="schedule-card"
+                 style="border-left-color:${color}">
+
+                <div class="time">
+                    ${times[index]}
+                    <div class="slot">SLOT ${index + 1}</div>
+                </div>
+
+                <div>
+                    <div class="subject"
+                         style="color:${color}">
+                        ${subject}
+                    </div>
+                    <small class="text-muted">
+                        Classroom Session
+                    </small>
+                </div>
+
+            </div>
+        `;
+    });
+
+    document.getElementById("schedule").innerHTML = html;
+
+    document.getElementById("dayCount").innerText =
+        "Day " + (dayIndex + 1);
+
+    document.getElementById("dots").innerHTML =
+        Array.from({length: 5}, (_, i) =>
+            `<div class="dot ${i === 2 ? 'active' : ''}"></div>`
+        ).join("");
+}
+
+function changeDay(value) {
+    selectedDate.setDate(selectedDate.getDate() + value);
+    dayIndex += value;
+    displaySchedule();
+}
+
+// Swipe support
+let startX = 0;
+
+const box = document.querySelector(".schedule-box");
+
+box.addEventListener("touchstart", function(e) {
+    startX = e.changedTouches[0].screenX;
+}, {passive: true});
+
+box.addEventListener("touchend", function(e) {
+    let endX = e.changedTouches[0].screenX;
+    let difference = startX - endX;
+
+    if (Math.abs(difference) > 60) {
+        changeDay(difference > 0 ? 1 : -1);
+    }
+}, {passive: true});
+
+// Initial display
+displaySchedule();
+
+</script>
+
+</body>
+</html>
